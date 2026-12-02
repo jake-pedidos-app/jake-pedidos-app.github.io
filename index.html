@@ -279,7 +279,7 @@ button.fl{padding:7px 11px;font-size:12.5px}
 .dpill.red,.card.cancel,.fl.on,.tg button.half,.tg button.off,#bulk .bb .ig{background:linear-gradient(135deg,#FEEDEA 0%,#FACBC3 100%)}
 .dpill.s-desp{background:linear-gradient(135deg,#EAF2FF 0%,#CBDFFF 100%)}
 .dpill.none,.dpill.old0,.dpill.s-prod,.ltag.o,.fl,.snum,.setbox{background:linear-gradient(135deg,#F7F3F0 0%,#E9E1DB 100%)}
-.lhint.r{background:linear-gradient(135deg,#5CBA8C,#3E9B6E)}.lhint.r.d{background:linear-gradient(135deg,#E2604F,#C0392B)}.lhint.l{background:linear-gradient(135deg,#A09690,#7A6F68)}
+.lhint.r{background:linear-gradient(135deg,#5CBA8C,#3E9B6E)}.lhint.r.d,.lhint.l.d{background:linear-gradient(135deg,#E2604F,#C0392B)}.lhint.l{background:linear-gradient(135deg,#A09690,#7A6F68)}
 .swh2.mk{background:linear-gradient(135deg,#DDF3E7,#B6E2CB)}.swh2.um{background:linear-gradient(135deg,#FBD9D3,#F4B3A9)}
 .badge-c,#bell i{background:linear-gradient(135deg,#E2604F,#C0392B)}
 #mic.rec{background:linear-gradient(135deg,#E2604F,#B03024)}
@@ -1289,7 +1289,7 @@ function bellSig(){ if(S.mod==='prod') return 'p'+(S.stock.items||[]).filter(stk
 function bellN(){ if(!CFG.bellBadge||ls.get('bellread')===bellSig()) return 0; if(S.mod==='prod') return (S.stock.items||[]).filter(stkLow).length; if(!S.data[0]) return 0; const s=summarize(); return (s.late?1:0)+(s.sinPago?1:0) }
 function bulkBar(){
   const fl=FLAGS.filter(f=>S.data[0]&&S.data[0].cols[f.key]>=0);
-  return `<div id="bulk"><div class="bt"><span>${S.sel.size} seleccionados</span><button class="sec" data-act="selall">Todos</button><button class="sec" data-act="select">✕</button></div><div class="bb">${fl.map(f=>`<button data-bulk="${f.key}">${f.label}</button>`).join('')}<button class="ig" data-bulkign="1">🚫 Ignorar</button></div></div>`;
+  return `<div id="bulk"><div class="bt"><span>${S.sel.size} seleccionados</span><button class="sec" data-act="selall">Todos</button><button class="sec" data-act="select">✕</button></div><div class="bb"><button data-bulklbl="1">🖨 Etiqueta ML</button>${fl.map(f=>`<button data-bulk="${f.key}">${f.label}</button>`).join('')}<button class="ig" data-bulkign="1">🚫 Ignorar</button></div></div>`;
 }
 function openBell(){
   if(S.mod==='prod'){
@@ -1362,7 +1362,7 @@ function openOrder(si,row){
   ${multi?`<div class="setbox full" data-sw="${si}:${row}"><div class="setrow"><b>Pedido completo · ${esc(it.v[D.cols.cliente]||'')}</b></div></div>`:''}</div>
   ${D.cols.enviar>=0&&it.v[D.cols.enviar]?`<div class="note">🚚 ${esc(it.v[D.cols.enviar])}</div>`:''}
   ${nt?`<div class="note">📝 ${esc(nt)}</div>`:''}
-  <div class="row"><button class="sec2" id="cx">Cerrar</button><button class="sec2" data-gopedido="${si}:${row}">Ver en Pedidos</button><button class="pri" data-e="${si}:${row}">Editar todo</button></div><div class="row" style="margin-top:8px"><button class="sec2" data-ign1="${si}:${row}">🚫 Ignorar este pedido</button></div>`;
+  <div class="row"><button class="sec2" id="cx">Cerrar</button><button class="sec2" data-gopedido="${si}:${row}">Ver en Pedidos</button><button class="pri" data-e="${si}:${row}">Editar todo</button></div><div class="row" style="margin-top:8px"><button class="sec2" data-lbl1="${si}:${row}">🖨 Pedir etiqueta ML</button><button class="sec2" data-ign1="${si}:${row}">🚫 Ignorar este pedido</button></div>`;
   $('#sheet').classList.add('on'); $('#sheet').dataset.si=si; $('#sheet').dataset.row=row; $('#sheet').dataset.mode='order';
 }
 function openSwipe(si,row,i,mode){
@@ -1677,13 +1677,20 @@ function lblItems(){
   out.sort((a,b)=>(a.st===b.st?0:rk[a.st]-rk[b.st])||((a.it.date||0)-(b.it.date||0)));
   return out;
 }
+// filtro de fechas (por fecha del pedido)
+function lblInRng(x){
+  const r=lblJ('lflt').rng; if(!r) return true;
+  const d=x.it.date||(x.it.mdate?new Date(x.it.mdate):null); if(!d||isNaN(d)) return false;
+  if(r==='hoy') return d.toDateString()===new Date().toDateString();
+  const t=new Date(); t.setHours(0,0,0,0); return d.getTime()>=t.getTime()-(+r-1)*86400000;
+}
 function lblLists(){
-  const hid=lblJ('lhide'), lp=lblJ('lprint'), vis=x=>!hid[x.n];
+  const hid=lblJ('lhide'), lp=lblJ('lprint'), vis=x=>!hid[x.n]&&lblInRng(x);
   const todo=lblItems().filter(x=>vis(x)&&!lp[x.n]);
   const all=lblAll().filter(vis);
   const done=all.filter(x=>lblToday(lp[x.n]));
   const old=[];
-  const hidl=lblAll().filter(x=>hid[x.n]).sort((a,b)=>String(hid[b.n]).localeCompare(String(hid[a.n])));
+  const hidl=lblAll().filter(x=>hid[x.n]&&lblInRng(x)).sort((a,b)=>String(hid[b.n]).localeCompare(String(hid[a.n])));
   return {todo,done,old,hidl};
 }
 async function lblStatusLoad(manual){
@@ -1727,15 +1734,17 @@ function renderLabels(){
     const tag=kind==='hid'?`<span class="ltag o" data-lblrest="${esc(x.n)}">↩ Recuperar</span>`:kind==='todo'?(rd?'':`<span class="ltag w">⏳ ${lblRel(x.n)?'se libera '+esc(lblRel(x.n)):'sin etiqueta aún'}</span>`)
       :kind==='old'?`<span class="ltag o">impresa ${dstr(lp[x.n])}</span>`
       :pegada?`<span class="ltag g">✓ Pegada${lpg_(x.n)?' '+dstr(lpg_(x.n)):''}</span>`:'<span class="ltag a">🖨 Impresa</span>';
-    const hr=kind==='done'?'🗑 Descartar':kind==='hid'?'↩ Recuperar':'🖨 Imprimir', hl=kind==='todo'?'✓ Marcar impresa':kind==='hid'?'↩ Recuperar':'↩ Volver a pendientes';
+    const hr=kind==='done'?'↩ Volver a pendientes':kind==='hid'?'↩ Recuperar':'🖨 Imprimir', hl=kind==='todo'?'✓ Marcar impresa':kind==='hid'?'↩ Recuperar':'🗑 Descartar';
     const sw=`data-lsw="${esc(x.n)}" data-lsec="${kind}"`;
-    return `<div class="lwrap"><div class="lhint r">${hr}</div><div class="lhint l">${hl}</div><button class="lrow ${cls} ${on?'on':''}" data-lbl="${esc(x.n)}" ${sw}>${n?`<span class="lck">${on?'✓':''}</span>`:''}<span class="lnm"><b>${esc(String(x.it.v[D.cols.cliente]||'(sin nombre)'))}</b><small>${esc(sub)}</small></span>${tag}</button></div>` };
+    return `<div class="lwrap"><div class="lhint r">${hr}</div><div class="lhint l${kind==='done'?' d':''}">${hl}</div><button class="lrow ${cls} ${on?'on':''}" data-lbl="${esc(x.n)}" ${sw}>${n?`<span class="lck">${on?'✓':''}</span>`:''}<span class="lnm"><b>${esc(String(x.it.v[D.cols.cliente]||'(sin nombre)'))}</b><small>${esc(sub)}</small></span>${tag}</button></div>` };
   const head=(k,t,c)=>`<div class="lsech" style="pointer-events:none"><span>${t}</span><i>${c}</i></div>`;
   const fchip=(k,t,c)=>`<button class="chip ${flt[k]?'on':''}" data-lblflt="${k}" ${flt[k]?'style="background:#1f6feb;color:#fff"':''}>${t} (${c})</button>`;
-  const anyF=!!(flt.done||flt.hid);
+  const anyF=!!(flt.done||flt.hid||flt.rng);
+  const rchip=(k,t)=>`<button class="chip ${flt.rng===k?'on':''}" data-lblrng="${k}" ${flt.rng===k?'style="background:#1f6feb;color:#fff"':''}>${t}</button>`;
   return `<div class="hello" style="margin:0 2px 8px">Mercado Libre<b>Etiquetas</b></div>
   <div class="note" style="margin:0 2px 8px;font-size:12.5px">Deslizá → para imprimir · ← para marcar como impresa · mantené apretado para elegir varias.</div>
   <div class="chips" style="margin-bottom:4px">${fchip('done','Impresas hoy',done.length)}${fchip('hid','Descartadas',hidl.length)}${anyF?'<button class="chip" data-lblflt="none">✕ Quitar filtros</button>':''}</div>
+  <div class="chips" style="margin-bottom:4px"><span style="align-self:center;font-size:12.5px;padding:0 4px">📅 Pedidos de:</span>${rchip('hoy','Hoy')}${rchip('7','7 días')}${rchip('30','30 días')}</div>
   <div class="chips" style="margin-bottom:4px"><button class="chip" data-lblall="1">Elegir todas las pendientes</button>${n?`<button class="chip" data-lblall="none">Quitar selección (${n})</button>`:''}<button class="chip" data-lblref="1">${S.lstBusy?'Actualizando…':'↻ Actualizar'}</button></div>
   ${S.lerr?`<div class="note" style="margin:0 2px 8px">${esc(S.lerr)}</div>`:''}
   ${head('todo','Para imprimir',todo.length)}
@@ -1746,10 +1755,23 @@ function renderLabels(){
   ${n?`<div class="lbar"><button data-lblgo="1" ${S.lbusy?'disabled':''}>${S.lbusy?'Generando…':`Exportar PDF · ${n} ${n===1?'etiqueta':'etiquetas'}`}</button></div>`:''}`;
 }
 const lpg_=n=>lblJ('lpega')[n];
-async function lblExport(only){
+// Pedir etiqueta directo desde Pedidos (claves "hoja:fila"), sin pasar por el módulo Etiquetas
+function lblFromKeys(keys){
+  const nums=[]; let sin=0;
+  for(const k of keys){
+    const [si,row]=k.split(':').map(Number), D=S.data[si], it=D&&findItem(si,row); if(!it){ sin++; continue }
+    const c=lblCol(D), n=c>=0?String(it.v[c]||'').replace(/\D/g,''):''; if(!n){ sin++; continue }
+    if(!nums.includes(n)) nums.push(n);
+  }
+  if(!nums.length){ toast('Ese pedido no tiene “Pedido ID ML” cargado en la planilla',5000); return }
+  if(sin) toast(`${sin} sin Pedido ID ML (se omiten)`,3000);
+  S.sel.clear(); S.selMode=false; $('#sheet').classList.remove('on');
+  lblExport(nums,true);
+}
+async function lblExport(only,force){
   if(S.lbusy) return;
   const sel=only||[...S.lsel]; if(!sel.length) return;
-  const nums=sel.filter(lblReady), skip=sel.length-nums.length;
+  const nums=force?sel:sel.filter(lblReady), skip=sel.length-nums.length;
   if(!nums.length){ toast('Todavía no tiene etiqueta (en fabricación)'+(lblRel(sel[0])?'. Se libera '+lblRel(sel[0]):''),5500); return }
   S.lbusy=true; render({keep:true});
   try{
@@ -1782,17 +1804,18 @@ function lblSwipe(n,secName,dir){
   if(secName==='todo'&&dir==='l'){
     lp[n]=new Date().toISOString(); delete un[n]; lblSave('lprint',lp); lblSave('lun',un); render({keep:true});
     toastAct('Marcada como impresa','Deshacer',()=>{ const a=lblJ('lprint'), b=lblJ('lun'); delete a[n]; b[n]=1; lblSave('lprint',a); lblSave('lun',b); render({keep:true}) }); return }
-  if(secName==='done'&&dir==='l'){
+  if(secName==='done'&&dir==='r'){
     delete lp[n]; un[n]=1; lblSave('lprint',lp); lblSave('lun',un); render({keep:true});
     toastAct('Volvió a pendientes','Deshacer',()=>{ const a=lblJ('lprint'), b=lblJ('lun'); a[n]=new Date().toISOString(); delete b[n]; lblSave('lprint',a); lblSave('lun',b); render({keep:true}) }); return }
   if(secName==='hid'){ lblRecover(n); return }
-  if(secName==='done'&&dir==='r'){
+  if(secName==='done'&&dir==='l'){
     hid[n]=new Date().toISOString(); lblSave('lhide',hid); S.lsel.delete(n); render({keep:true});
     toastAct('Descartada de la lista','Deshacer',()=>{ const h=lblJ('lhide'); delete h[n]; lblSave('lhide',h); render({keep:true}) }); return }
 }
 function lblClick(t){
+  const rg=t.closest('[data-lblrng]'); if(rg){ const k=rg.dataset.lblrng, f=lblJ('lflt'); if(f.rng===k) delete f.rng; else f.rng=k; lblSave('lflt',f); render({keep:true}); return true }
   const rs=t.closest('[data-lblrest]'); if(rs){ lblRecover(rs.dataset.lblrest); return true }
-  const fl=t.closest('[data-lblflt]'); if(fl){ const k=fl.dataset.lblflt, f=lblJ('lflt'); if(k==='none'){ delete f.done; delete f.hid } else f[k]=f[k]?0:1; lblSave('lflt',f); render({keep:true}); return true }
+  const fl=t.closest('[data-lblflt]'); if(fl){ const k=fl.dataset.lblflt, f=lblJ('lflt'); if(k==='none'){ delete f.done; delete f.hid; delete f.rng } else f[k]=f[k]?0:1; lblSave('lflt',f); render({keep:true}); return true }
   const a=t.closest('[data-lbl]'); if(a){ if(S.lsel.size){ const n=a.dataset.lbl; S.lsel.has(n)?S.lsel.delete(n):S.lsel.add(n); render({keep:true}) } else toast('Deslizá la tarjeta, o mantené apretado para elegir',2500); return true }
   const b=t.closest('[data-lblall]'); if(b){
     S.lsel.clear();
@@ -2185,6 +2208,8 @@ document.addEventListener('click',async e=>{
   const hpp=t.closest('[data-hper]'); if(hpp){ const [k,n]=hpp.dataset.hper.split(':'); setHper(n?{k,n:+n}:{k}); return }
   if(t.closest('[data-hpapply]')){ const f=$('#hpf').value, to=$('#hpt').value; if(!f&&!to){ toast('Elegí al menos una fecha',2500); return } setHper({k:'custom',from:f,to:to||f}); return }
   const hy=t.closest('[data-hoy]'); if(hy){ openHoy(hy.dataset.hoy); return }
+  const bl=t.closest('[data-bulklbl]'); if(bl){ lblFromKeys([...S.sel]); return }
+  const l1=t.closest('[data-lbl1]'); if(l1){ lblFromKeys([l1.dataset.lbl1]); return }
   const bi=t.closest('[data-bulkign]'); if(bi){ const ks=[...S.sel]; const done=ignorar(ks); S.sel.clear(); S.selMode=false; render({keep:true}); notifyBadge(); if(done.length) toastAct(`🚫 ${done.length} pedido(s) ignorados`,'Deshacer',()=>{ designorar(done); render({keep:true}); notifyBadge() }); return }
   const i1=t.closest('[data-ign1]'); if(i1){ const k=i1.dataset.ign1; const done=ignorar([k]); $('#sheet').classList.remove('on'); render({keep:true}); notifyBadge(); if(done.length) toastAct('🚫 Pedido ignorado','Deshacer',()=>{ designorar(done); render({keep:true}); notifyBadge() }); return }
   const ui=t.closest('[data-unign]'); if(ui){ designorar([ui.dataset.unign]); toast('Pedido restaurado'); render({keep:true}); notifyBadge(); return }
